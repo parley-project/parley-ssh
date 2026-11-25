@@ -170,52 +170,51 @@ public class SshServer extends NioServer {
 	 * user's home.
 	 */
 	public static void main(String[] args) throws Exception {
-		ServerMain.run("SshServer", args, PROPERTY_PREFIX+"."+ServiceSetup.PROPERTY_CONFIG_FILE, ServiceSetup.CONFIG_FILE_NAME, () -> {
+		ServerMain.run("SshServer", args, () -> {
 			SshServer server = new SshServer(ServiceSetup.DEFAULT_PORT);
 			server.setName("SshServer");
-			ServiceSetup.forThisMachine().configure(server);
+			server.serviceSetup = true;
 			return java.util.Collections.singletonList(ServerMain.service(server, "SshServer"));
 		});
 	}
 
-	/**
-	 * Read the host keys and the configured shell, then start.
-	 *
-	 * @throws IOException if there are no host keys (or they can't be read), the
-	 * {@value #PROPERTY_SHELL_FACTORY} property names a class that can't be made, or the server doesn't start
-	 */
+	/** set by main: the server is set up from its settings (ServiceSetup) when it starts */
+	private volatile boolean serviceSetup;
+
 	@Override
-	public void startAndWait(long timeoutMillis) throws IOException {
-		loadHostKeys();
-		try {
-			getShellFactory();
-		} catch (IllegalStateException e) {
-			throw new IOException(e.getMessage(), e.getCause());
+	protected String getSettingsFileName() {
+		return ServiceSetup.CONFIG_FILE_NAME;
+	}
+
+	@Override
+	protected String getSettingsFileProperty() {
+		return PROPERTY_PREFIX+"."+ServiceSetup.PROPERTY_CONFIG_FILE;
+	}
+
+	@Override
+	protected void settingsRead(boolean fromFile) throws IOException {
+		if( serviceSetup ) {
+			ServiceSetup.forThisMachine().configure(this);
 		}
-		super.startAndWait(timeoutMillis);
 	}
 
 	/**
-	 * Read the host keys and the configured shell, then start; a problem with them is logged and
-	 * the server doesn't start.
+	 * Read the host keys and the configured shell; a server with no host keys, or a shell
+	 * ({@value #PROPERTY_SHELL_FACTORY}) that can't be made, doesn't start.
 	 */
 	@Override
-	public synchronized void start() {
-		if( hostKeys.isEmpty() ) {
-			try {
-				loadHostKeys();
-			} catch (IOException e) {
-				logError("Can't load the host keys, server "+getName()+" not started", e);
-				return;
-			}
+	protected void checkSettings(java.util.List<String> problems) {
+		super.checkSettings(problems);
+		try {
+			loadHostKeys();
+		} catch (IOException e) {
+			problems.add("Can't load the host keys: "+e.getMessage());
 		}
 		try {
 			getShellFactory();
 		} catch (IllegalStateException e) {
-			logError("Server "+getName()+" not started: "+e.getMessage());
-			return;
+			problems.add(e.getMessage());
 		}
-		super.start();
 	}
 
 	private synchronized void loadHostKeys() throws IOException {

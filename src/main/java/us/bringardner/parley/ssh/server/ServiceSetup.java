@@ -28,7 +28,6 @@ package us.bringardner.parley.ssh.server;
 import java.io.IOException;
 
 import us.bringardner.parley.files.FileSource;
-import us.bringardner.parley.net.server.ServerMain;
 import us.bringardner.parley.ssh.SshFiles;
 
 /**
@@ -80,12 +79,12 @@ final class ServiceSetup {
 	}
 
 	/**
-	 * For this machine: Parley's administrator folder (ServerMain.confDir, on the default file system,
+	 * For this machine: Parley's administrator folder (PluginFolders.confDir, on the default file system,
 	 * where the settings file is found too) and the operating system
 	 */
 	static ServiceSetup forThisMachine() throws IOException {
 		String os = System.getProperty("os.name", "").toLowerCase();
-		return new ServiceSetup(ServerMain.confDir(), os.startsWith("windows"), os.startsWith("mac"));
+		return new ServiceSetup(FileSource.of(us.bringardner.parley.plugin.PluginFolders.confDir()), os.startsWith("windows"), os.startsWith("mac"));
 	}
 
 	FileSource getConfDir() {
