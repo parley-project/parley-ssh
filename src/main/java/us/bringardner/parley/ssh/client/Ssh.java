@@ -178,7 +178,7 @@ public final class Ssh {
 
 	/**
 	 * The library logs (to stderr): nothing unless -v, as OpenSSH's own messages are shown instead.
-	 * The level is BaseObject's ({@value BaseObject#PROPERTY_LOG_LEVEL}); the messages it lets through
+	 * The level is BaseObject's ({@code parley.log.level}); the messages it lets through
 	 * are written by the installed System.Logger (parley-logging's ParleyLogger in pssh's package).
 	 */
 	private static void setLogging(SshOptions o) {
@@ -187,14 +187,14 @@ public final class Ssh {
 		if( System.getProperty(logFile) == null ) {
 			System.setProperty(logFile, "System.err");
 		}
-		if( System.getProperty(BaseObject.PROPERTY_LOG_LEVEL) == null ) {
+		if( System.getProperty("parley.log.level") == null ) {
 			String level = "NONE";
 			if( o.verbose >= 2 || o.logLevel.startsWith("DEBUG") ) {
 				level = "DEBUG";
 			} else if( o.verbose == 1 || o.logLevel.equals("VERBOSE") ) {
 				level = "INFO";
 			}
-			System.setProperty(BaseObject.PROPERTY_LOG_LEVEL, level);
+			System.setProperty("parley.log.level", level);
 		}
 	}
 

@@ -28,6 +28,7 @@ import us.bringardner.parley.ssh.SshConstants;
 import us.bringardner.parley.ssh.SshException;
 import us.bringardner.parley.ssh.algorithms.SshAlgorithms;
 import us.bringardner.parley.ssh.algorithms.SshPublicKeys;
+import us.bringardner.parley.logging.testing.ErrorsExpected;
 
 /**
  * The client against an embedded Apache MINA SSHD server: every key exchange, host key,
@@ -217,6 +218,7 @@ public class MinaInteropTest {
 		}
 	}
 
+	@ErrorsExpected
 	@Test
 	public void knownHostsFile() throws Exception {
 		File f = new File(dir, "known_hosts");

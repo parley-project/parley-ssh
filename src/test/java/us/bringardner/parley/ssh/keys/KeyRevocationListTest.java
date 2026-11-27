@@ -29,6 +29,7 @@ import us.bringardner.parley.ssh.server.AuthorizedKeysAuthenticator;
 import us.bringardner.parley.ssh.server.HostKeyProviders;
 import us.bringardner.parley.ssh.server.SshServer;
 import us.bringardner.parley.ssh.server.UserCertificateAuthenticator;
+import us.bringardner.parley.logging.testing.ErrorsExpected;
 
 /**
  * OpenSSH key revocation lists made by ssh-keygen -k, and plain lists of keys; checked
@@ -155,6 +156,7 @@ public class KeyRevocationListTest {
 		assertThrows(SshException.class, () -> KeyRevocationList.of("not a key\n".getBytes(StandardCharsets.UTF_8)));
 	}
 
+	@ErrorsExpected
 	@Test
 	public void serverAndClient() throws Exception {
 		KeyPair ok = us.bringardner.parley.ssh.server.CertificateTest.ec("secp256r1");

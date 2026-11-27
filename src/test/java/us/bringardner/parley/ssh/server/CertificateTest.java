@@ -39,11 +39,13 @@ import us.bringardner.parley.ssh.client.PublicKeyAuth;
 import us.bringardner.parley.ssh.client.SessionChannel;
 import us.bringardner.parley.ssh.client.SshClient;
 import us.bringardner.parley.ssh.keys.SshKeyLoader;
+import us.bringardner.parley.logging.testing.ErrorsExpected;
 
 /**
  * OpenSSH certificates: the format (against ssh-keygen when installed), user certificates
  * with their restrictions, and host certificates checked against known_hosts.
  */
+@ErrorsExpected
 public class CertificateTest {
 
 	@TempDir

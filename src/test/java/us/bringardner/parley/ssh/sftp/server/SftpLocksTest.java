@@ -39,6 +39,7 @@ import us.bringardner.parley.ssh.sftp.SftpConstants;
 import us.bringardner.parley.ssh.sftp.SftpDirEntry;
 import us.bringardner.parley.ssh.sftp.SftpException;
 import us.bringardner.parley.ssh.sftp.SftpHandle;
+import us.bringardner.parley.logging.testing.ErrorsExpected;
 
 /** Writers keep out of each other: sessions of this server, and other servers sharing the store. */
 public class SftpLocksTest {
@@ -224,6 +225,7 @@ public class SftpLocksTest {
 	}
 
 	/** With sharing off another server is still kept out, until the first one stops. */
+	@ErrorsExpected
 	@Test
 	public void anotherServerGetsTheStoreWhenThisOneStops() throws Exception {
 		start(Sharing.OFF);

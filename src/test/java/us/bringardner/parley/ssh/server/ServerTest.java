@@ -44,12 +44,14 @@ import us.bringardner.parley.ssh.client.PasswordAuth;
 import us.bringardner.parley.ssh.client.PublicKeyAuth;
 import us.bringardner.parley.ssh.client.SessionChannel;
 import us.bringardner.parley.ssh.client.SshClient;
+import us.bringardner.parley.logging.testing.ErrorsExpected;
 
 /**
  * The server against the library's own client: every algorithm (so the server side of each
  * key exchange and host key), each login method and the login limits, exec / shell / env /
  * pty with plug-in commands, flow control, and permissions from the access control list.
  */
+@ErrorsExpected
 public class ServerTest {
 
 	@TempDir

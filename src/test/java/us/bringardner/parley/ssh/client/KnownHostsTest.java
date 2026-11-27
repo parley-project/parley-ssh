@@ -20,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import us.bringardner.parley.ssh.algorithms.SshPublicKeys;
 import us.bringardner.parley.ssh.client.KnownHosts.Result;
+import us.bringardner.parley.logging.testing.ErrorsExpected;
 
 public class KnownHostsTest {
 
@@ -38,6 +39,7 @@ public class KnownHostsTest {
 		return g.generateKeyPair().getPublic();
 	}
 
+	@ErrorsExpected
 	@Test
 	public void lookups() throws Exception {
 		PublicKey a = ec();
