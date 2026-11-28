@@ -172,6 +172,26 @@ public class SftpClient extends BaseObject implements Closeable {
 	 * ({@link #getServerVersion()})
 	 */
 	public static SftpClient open(ClientSession session, int maxVersion) throws IOException {
+		return open(session, maxVersion, null);
+	}
+
+	/**
+	 * Speak SFTP with a program the server runs, not with its "sftp" subsystem: the command (an exec
+	 * request) is a program that speaks SFTP on its standard input and output, such as
+	 * sudo -n /usr/lib/openssh/sftp-server, so the files are reached with that program's rights.
+	 * Version 3, as {@link #open(ClientSession)}.
+	 *
+	 * @param command what the server runs, through the user's shell
+	 * @throws SshException if the server refuses the command
+	 */
+	public static SftpClient open(ClientSession session, String command) throws IOException {
+		return open(session, SftpConstants.SFTP_VERSION, command);
+	}
+
+	/**
+	 * @param command what the server runs instead of the "sftp" subsystem (see {@link #open(ClientSession, String)}), or null for the subsystem
+	 */
+	public static SftpClient open(ClientSession session, int maxVersion, String command) throws IOException {
 		if( maxVersion < SftpConstants.SFTP_VERSION || maxVersion > SftpConstants.SFTP_MAX_VERSION ) {
 			throw new IllegalArgumentException("SFTP versions 3 to 6, not "+maxVersion);
 		}
@@ -181,7 +201,11 @@ public class SftpClient extends BaseObject implements Closeable {
 		ret.channel = ch;
 		session.openChannel(ch);
 		try {
-			ch.subsystem("sftp");
+			if( command == null ) {
+				ch.subsystem("sftp");
+			} else {
+				ch.exec(command);
+			}
 			ret.init();
 			return ret;
 		} catch (IOException | RuntimeException e) {
