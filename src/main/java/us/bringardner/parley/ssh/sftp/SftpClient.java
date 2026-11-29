@@ -192,6 +192,21 @@ public class SftpClient extends BaseObject implements Closeable {
 	 * @param command what the server runs instead of the "sftp" subsystem (see {@link #open(ClientSession, String)}), or null for the subsystem
 	 */
 	public static SftpClient open(ClientSession session, int maxVersion, String command) throws IOException {
+		return open(session, maxVersion, command, null);
+	}
+
+	/**
+	 * As {@link #open(ClientSession, String)}, after first sending input to the command: a line the
+	 * program reads before it starts speaking SFTP, such as the password sudo -S reads. The caller
+	 * should clear input afterwards.
+	 *
+	 * @param input sent to the command's standard input before the SFTP hello; null or empty for none
+	 */
+	public static SftpClient open(ClientSession session, String command, byte[] input) throws IOException {
+		return open(session, SftpConstants.SFTP_VERSION, command, input);
+	}
+
+	private static SftpClient open(ClientSession session, int maxVersion, String command, byte[] input) throws IOException {
 		if( maxVersion < SftpConstants.SFTP_VERSION || maxVersion > SftpConstants.SFTP_MAX_VERSION ) {
 			throw new IllegalArgumentException("SFTP versions 3 to 6, not "+maxVersion);
 		}
@@ -205,6 +220,9 @@ public class SftpClient extends BaseObject implements Closeable {
 				ch.subsystem("sftp");
 			} else {
 				ch.exec(command);
+				if( input != null && input.length > 0 ) {
+					ch.getOutputStream().write(input);
+				}
 			}
 			ret.init();
 			return ret;
