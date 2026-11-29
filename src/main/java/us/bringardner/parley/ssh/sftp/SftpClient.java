@@ -649,6 +649,26 @@ public class SftpClient extends BaseObject implements Closeable {
 	}
 
 	/**
+	 * The space of the file system a path is on, from OpenSSH's statvfs@openssh.com.
+	 *
+	 * @return {total, free, available to the user} in bytes, or null if the server doesn't offer the extension
+	 */
+	public long[] statVfs(String path) throws IOException {
+		if( !hasExtension(SftpConstants.EXT_STATVFS) ) {
+			return null;
+		}
+		SshBuffer b = new SshBuffer().putString(SftpConstants.EXT_STATVFS).putBuffer(path(path));
+		SshBuffer d = expect(call(SftpConstants.SSH_FXP_EXTENDED, b, path), SftpConstants.SSH_FXP_EXTENDED_REPLY, path);
+		long bsize = d.getLong();
+		long frsize = d.getLong();
+		long blocks = d.getLong();
+		long bfree = d.getLong();
+		long bavail = d.getLong();
+		long unit = frsize > 0 ? frsize : bsize;
+		return new long[] {blocks*unit, bfree*unit, bavail*unit};
+	}
+
+	/**
 	 * Send an extension request (SSH_FXP_EXTENDED) that answers with a status.
 	 *
 	 * @throws SftpException SSH_FX_OP_UNSUPPORTED if the server doesn't list the extension
