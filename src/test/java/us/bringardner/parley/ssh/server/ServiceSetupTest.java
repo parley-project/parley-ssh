@@ -94,7 +94,7 @@ public class ServiceSetupTest {
 		set("port", "0");
 		set(ServiceSetup.PROPERTY_HOMES, homes.getPath());
 		// the users: any name (a key or certificate decides who logs in)
-		set(us.bringardner.parley.net.server.IBaseServer.AUTHENTICATION_PROVIDER_PROPERTY, TestUsers.class.getName());
+		set(us.bringardner.parley.net.server.AbstractNetServer.AUTHENTICATION_PROVIDER_PROPERTY, TestUsers.class.getName());
 		SshServer s = new SshServer(ServiceSetup.DEFAULT_PORT);
 		s.setName("service-test");
 		server = s;
@@ -214,7 +214,7 @@ public class ServiceSetupTest {
 		SshServer s = new SshServer(ServiceSetup.DEFAULT_PORT);
 		s.setName("service-test");
 		java.io.IOException e = assertThrows(java.io.IOException.class, () -> new ServiceSetup(fs(conf), false, false).configure(s));
-		assertTrue(e.getMessage().contains(SshServer.PROPERTY_PREFIX+"."+us.bringardner.parley.net.server.IBaseServer.AUTHENTICATION_PROVIDER_PROPERTY), e.getMessage());
+		assertTrue(e.getMessage().contains(SshServer.PROPERTY_PREFIX+"."+us.bringardner.parley.net.server.AbstractNetServer.AUTHENTICATION_PROVIDER_PROPERTY), e.getMessage());
 	}
 
 	@Test
