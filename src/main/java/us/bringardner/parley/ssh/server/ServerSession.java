@@ -167,7 +167,6 @@ public class ServerSession extends SshTransport {
 	}
 
 	/**
-	 * @param permission e.g. "shell", "exec", "sftp"
 	 * @return the OpenSSH certificate the user logged in with, or null
 	 */
 	public SshCertificate getLoginCertificate() {

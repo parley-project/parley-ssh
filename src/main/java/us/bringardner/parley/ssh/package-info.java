@@ -1,6 +1,6 @@
 /**
  * An SSH library, client and server (RFC 4251-4254), built on parley-net's
- * non-blocking {@link us.bringardner.parley.net.nio} package:
+ * non-blocking {@code us.bringardner.parley.net.nio} package:
  * <ul>
  * <li>{@code algorithms}: key exchange, host key, cipher and MAC plug-ins</li>
  * <li>{@code transport}: packets, key exchange, re-keying (shared by client and server)</li>
