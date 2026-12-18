@@ -2,6 +2,10 @@
 
 ## parley-ssh 2.0.0 (unreleased)
 
+### Changed (2026-12-18: PrivateKeys is in parley-net)
+
+- **`PrivateKeys` comes from parley-net** (`us.bringardner.parley.net.security`), and `SshKeyWriter` writes a private key through `PrivateKeys.writePrivateFile` for every file system, instead of keeping its own copy of the local and other-file-system cases.
+
 ### Changed (2026-11-10: logging through System.Logger, To-Do 19.5)
 
 - **Logging through `System.Logger`** (parley-core): `SshClient`, `SshTransport`, `ConnectionService`
