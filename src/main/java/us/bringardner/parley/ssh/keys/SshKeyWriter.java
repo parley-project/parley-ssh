@@ -37,9 +37,8 @@ import java.security.interfaces.RSAPrivateCrtKey;
 import java.util.Arrays;
 import java.util.Base64;
 
-import us.bringardner.parley.core.util.PrivateKeys;
 import us.bringardner.parley.files.FileSource;
-import us.bringardner.parley.files.FileSourceFactory;
+import us.bringardner.parley.net.security.PrivateKeys;
 import us.bringardner.parley.ssh.SshBuffer;
 import us.bringardner.parley.ssh.SshFiles;
 import us.bringardner.parley.ssh.algorithms.Ed25519;
@@ -126,28 +125,9 @@ public final class SshKeyWriter {
 	}
 
 	/**
-	 * Write a new private key file that only its owner can read.
-	 * <p>
-	 * On the local file system the file is created with owner-only permissions (POSIX, or on
-	 * Windows its ACL cut down to its owner) before the key goes in, so the key is never
-	 * readable by others: FileSource has no way to create a file with its permissions in one
-	 * step, so this uses PrivateKeys and the file's local path. Elsewhere the file is created
-	 * empty, its permissions set, and then the key written.
+	 * Write a new private key file that only its owner can read (see {@link PrivateKeys#writePrivateFile}).
 	 */
 	private static void writePrivate(FileSource file, String text) throws IOException {
-		if( file.getFileSourceFactory().isSameFileSystem(FileSourceFactory.fileProxyFactory) ) {
-			PrivateKeys.writePrivateFile(new java.io.File(file.getAbsolutePath()), text);
-			return;
-		}
-		if( !file.createNewFile() ) {
-			throw new IOException("Can't create "+file);
-		}
-		file.setGroupReadable(false);
-		file.setGroupWritable(false);
-		file.setOtherReadable(false);
-		file.setOtherWritable(false);
-		file.setOwnerReadable(true);
-		file.setOwnerWritable(true);
-		SshFiles.write(file, text.getBytes(StandardCharsets.US_ASCII));
+		PrivateKeys.writePrivateFile(file, text);
 	}
 }

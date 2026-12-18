@@ -45,7 +45,7 @@ import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 import us.bringardner.parley.core.util.Pem;
-import us.bringardner.parley.core.util.PrivateKeys;
+import us.bringardner.parley.net.security.PrivateKeys;
 import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.ssh.SshBuffer;
 import us.bringardner.parley.ssh.SshException;
@@ -59,7 +59,7 @@ import us.bringardner.parley.ssh.algorithms.SshPublicKeys;
  * <ul>
  * <li>OpenSSH ("BEGIN OPENSSH PRIVATE KEY", ssh-keygen's default), plain or passphrase
  * protected (bcrypt_pbkdf with AES-CTR or AES-CBC)</li>
- * <li>the PEM formats parley-core's {@link PrivateKeys} reads: PKCS#8 (plain or PBES2
+ * <li>the PEM formats parley-net's {@link PrivateKeys} reads: PKCS#8 (plain or PBES2
  * encrypted) and traditional PEM ("BEGIN RSA PRIVATE KEY", "BEGIN EC PRIVATE KEY")</li>
  * <li>a Java KeyStore (PKCS12, JKS): every RSA and EC private key entry</li>
  * </ul>
