@@ -1,5 +1,5 @@
 /**
- * The SSH server: {@link us.bringardner.parley.ssh.server.SshServer} (a framework NioServer),
+ * The SSH server: {@link us.bringardner.parley.ssh.server.SshServer} (a framework ParleyServer),
  * one {@link us.bringardner.parley.ssh.server.ServerSession} per connection, host keys
  * ({@link us.bringardner.parley.ssh.server.HostKeyProviders}), user authentication plug-ins
  * ({@link us.bringardner.parley.ssh.server.IServerAuthMethod}: password and keyboard-interactive

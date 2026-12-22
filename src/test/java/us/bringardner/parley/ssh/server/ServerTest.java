@@ -13,6 +13,9 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.Socket;
+import java.net.ServerSocket;
+import java.net.InetAddress;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintStream;
@@ -300,6 +303,97 @@ public class ServerTest {
 		s.authenticateAndWait("alice", new PasswordAuth("secret"));
 		Thread.sleep(2000);
 		assertTrue(s.isOpen(), "a logged in session outlived the login time limit");
+	}
+
+	/** The hub hands input over as it arrives: identification line and packets a few bytes at a time */
+	@Test
+	public void inputThatArrivesInSmallPieces() throws Exception {
+		start().startAndWait(5000);
+		try (ServerSocket front = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+			Thread proxy = new Thread(() -> trickle(front, server.getLocalPort()), "trickle");
+			proxy.start();
+			client = new SshClient();
+			client.setHostKeyVerifier(HostKeyVerifiers.only(server.getHostKeys().stream().map(KeyPair::getPublic).toArray(java.security.PublicKey[]::new)));
+			ClientSession s = client.connectAndWait("127.0.0.1", front.getLocalPort());
+			s.authenticateAndWait("alice", new PasswordAuth("secret"));
+			assertEquals("hello\n", new String(s.exec("echo hello", null, 30000).getStdout(), StandardCharsets.UTF_8));
+			client.close();
+			client = null;
+			proxy.join(10000);
+			assertFalse(proxy.isAlive(), "the proxy is still running");
+		}
+	}
+
+	/** Pass one connection on, sending what the client says at most 7 bytes at a time */
+	private static void trickle(ServerSocket front, int port) {
+		try (Socket in = front.accept(); Socket out = new Socket(InetAddress.getLoopbackAddress(), port)) {
+			out.setTcpNoDelay(true);
+			Thread back = new Thread(() -> {
+				try {
+					out.getInputStream().transferTo(in.getOutputStream());
+					in.shutdownOutput();
+				} catch (IOException e) {
+					// the other direction closed the sockets
+				}
+			}, "trickle-back");
+			back.start();
+			try {
+				byte[] piece = new byte[7];
+				for (int n = in.getInputStream().read(piece); n >= 0; n = in.getInputStream().read(piece)) {
+					out.getOutputStream().write(piece, 0, n);
+					Thread.sleep(1);
+				}
+				out.shutdownOutput();
+				back.join(5000);
+			} finally {
+				if( back.isAlive() ) {
+					out.close();
+					back.join(5000);
+				}
+			}
+		} catch (IOException e) {
+			// the test sees the connection fail
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	@Test
+	public void anIdleSessionIsClosed() throws Exception {
+		start();
+		server.setMaxIdleTime(1000);
+		server.startAndWait(5000);
+		ClientSession s = connect(null);
+		s.authenticateAndWait("alice", new PasswordAuth("secret"));
+		assertClosesSoon(s);
+		assertNoSessions();
+	}
+
+	@Test
+	public void stoppingTheServerEndsItsSessions() throws Exception {
+		start().startAndWait(5000);
+		ClientSession s = connect(null);
+		s.authenticateAndWait("alice", new PasswordAuth("secret"));
+		assertEquals(1, server.getSessions().size());
+		assertTrue(server.stop(5000, false), "the server didn't stop");
+		assertClosesSoon(s);
+		assertNoSessions();
+	}
+
+	private static void assertClosesSoon(ClientSession s) throws InterruptedException {
+		long end = System.currentTimeMillis()+5000;
+		while( s.isOpen() && System.currentTimeMillis() < end ) {
+			Thread.sleep(20);
+		}
+		assertFalse(s.isOpen(), "the session is still open");
+	}
+
+	private void assertNoSessions() throws InterruptedException {
+		long end = System.currentTimeMillis()+5000;
+		while( !server.getSessions().isEmpty() && System.currentTimeMillis() < end ) {
+			Thread.sleep(20);
+		}
+		assertTrue(server.getSessions().isEmpty(), "the server still has sessions");
 	}
 
 	@Test

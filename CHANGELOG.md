@@ -2,6 +2,15 @@
 
 ## parley-ssh 2.0.0 (unreleased)
 
+### Changed (2026-12-22: `SshServer` is a `ParleyServer`)
+
+- **`SshServer` extends `ParleyServer`** (it was a `NioServer`). A connection is an `SshProcessor` that passes the hub's
+  events to its `ServerSession`; the session and the SSH client are unchanged.
+- **Settings:** the server has `ParleyServer`'s settings (more ports with `listeners`, buffer sizes); `NioServer`'s own,
+  such as `maxInputBuffer`, are gone.
+- It is listed as a `ParleyServer` service, so parley-server-admin can install it. SSH's own settings (host keys, shell...)
+  are not yet described to it.
+
 ### Changed (2026-12-18: PrivateKeys is in parley-net)
 
 - **`PrivateKeys` comes from parley-net** (`us.bringardner.parley.net.security`), and `SshKeyWriter` writes a private key through `PrivateKeys.writePrivateFile` for every file system, instead of keeping its own copy of the local and other-file-system cases.

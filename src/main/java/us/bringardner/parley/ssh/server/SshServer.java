@@ -48,8 +48,7 @@ import us.bringardner.parley.iam.UserRegistry;
 import us.bringardner.parley.iam.UserRegistryUnavailableException;
 import us.bringardner.parley.iam.credential.PasswordCredential;
 import us.bringardner.parley.iam.credential.ProofCredential;
-import us.bringardner.parley.net.nio.LineFrameDecoder;
-import us.bringardner.parley.net.nio.NioServer;
+import us.bringardner.parley.net.server.ParleyServer;
 import us.bringardner.parley.net.server.ServerMain;
 import us.bringardner.parley.ssh.SshFiles;
 import us.bringardner.parley.ssh.algorithms.SshAlgorithms;
@@ -58,7 +57,7 @@ import us.bringardner.parley.ssh.algorithms.SshPublicKeys;
 import us.bringardner.parley.ssh.transport.SshTransport;
 
 /**
- * An SSH server on the framework's non-blocking {@link NioServer}, so it is configured like
+ * An SSH server on the framework's {@link ParleyServer}, so it is configured like
  * any Parley server (port, bindAddress, maxConnections, the key store settings...) and logs
  * users in with the same parley-iam user registry ({@code authenticationProvider} or
  * {@link #setUserRegistry}). Without a registry nobody can log in.
@@ -93,7 +92,7 @@ import us.bringardner.parley.ssh.transport.SshTransport;
  *
  * @author Tony Bringardner
  */
-public class SshServer extends NioServer {
+public class SshServer extends ParleyServer {
 
 	/** The prefix of an SSH server's properties (parley.ssh.port, parley.ssh.hostKeyDir ...). */
 	public static final String PROPERTY_PREFIX = "parley.ssh";
@@ -153,12 +152,9 @@ public class SshServer extends NioServer {
 		ScheduledThreadPoolExecutor s = new ScheduledThreadPoolExecutor(1, new NamedThreadFactory("SshServer-scheduler"));
 		s.setRemoveOnCancelPolicy(true);
 		scheduler = s;
-		setHandlerFactory(() -> new ServerSession(this));
-		// The identification line; the transport then switches to its packet decoder
-		setDecoderFactory(() -> new LineFrameDecoder(1024));
-		// Logins (password hashing), commands and file access block: not on the selector threads
-		setHandlerExecutor(executor);
-		setMaxInputBuffer(2*1024*1024);
+		// Events run on the hub's event threads, not on its selectors: logins (password hashing), commands
+		// and file access may block
+		setProcessorFactory(() -> new SshProcessor());
 	}
 
 	/**
