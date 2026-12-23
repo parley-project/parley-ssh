@@ -25,6 +25,8 @@
  */
 package us.bringardner.parley.ssh.server;
 
+import us.bringardner.parley.core.setting.SettingType;
+import us.bringardner.parley.core.setting.SettingDescriptor;
 import java.io.IOException;
 import java.security.KeyPair;
 import java.security.SecureRandom;
@@ -174,7 +176,61 @@ public class SshServer extends ParleyServer {
 		});
 	}
 
-	/** set by main: the server is set up from its settings (ServiceSetup) when it starts */
+	/** The settings this server was given with {@link #applySettings}, by full name */
+	private final Map<String, String> applied = new ConcurrentHashMap<String, String>();
+
+	/** A setting given with {@link #applySettings} wins over the other places a property comes from. */
+	@Override
+	public String getProperty(String name, String defaultValue) {
+		// null while the base class is being made
+		String v = applied == null ? null : applied.get(name);
+		return v != null ? v : super.getProperty(name, defaultValue);
+	}
+
+	/**
+	 * A server configured from settings, as parley-server-admin does it, is set up as {@link #main} sets one up
+	 * ({@link ServiceSetup}: host keys, logins and SFTP) when it starts.
+	 */
+	@Override
+	public void applySettings(Map<String, String> values) {
+		super.applySettings(values);
+		// ServiceSetup reads the port as a setting: without this a port in the settings file would replace this one
+		String port = values.get(propertyName(PROPERTY_PORT));
+		if( port != null && !port.trim().isEmpty() ) {
+			applied.put(propertyName(PROPERTY_PORT), port.trim());
+		}
+		serviceSetup = true;
+	}
+
+	@Override
+	public List<SettingDescriptor> getSettingDescriptors() {
+		List<SettingDescriptor> ret = super.getSettingDescriptors();
+		ret.add(text(PROPERTY_HOST_KEY_DIR, "Host key folder",
+				"Where the server's host keys are kept; they are made the first time. Empty: the ssh folder in Parley's settings folder, which this server must be able to write."));
+		ret.add(text(ServiceSetup.PROPERTY_HOMES, "Home folders",
+				"The folder that holds each user's home, for authorized_keys and SFTP. Empty: this system's usual one."));
+		ret.add(text(ServiceSetup.PROPERTY_TRUSTED_USER_CA_KEYS, "Trusted user CA keys",
+				"A file of certificate authority keys; users with a certificate signed by one can log in."));
+		ret.add(text(PROPERTY_REVOKED_KEYS, "Revoked keys", "A KRL or list of public keys that can't log in."));
+		ret.add(text(PROPERTY_SHELL_COMMAND, "Shell command",
+				"A program to run as the shell, with its arguments. Used when there is no shell factory."));
+		ret.add(text(PROPERTY_SHELL_FACTORY, "Shell factory",
+				"The class that makes shells, or none for no shell. Empty: fsh when it is installed."));
+		return ret;
+	}
+
+	private SettingDescriptor text(String key, String label, String description) {
+		String name = propertyName(key);
+		return SettingDescriptor.builder(key, SettingType.TEXT)
+				.section("SSH")
+				.label(label)
+				.description(description)
+				.setter(value -> applied.put(name, value.trim()))
+				.getter(() -> getProperty(name, ""))
+				.build();
+	}
+
+	/** set by main and applySettings: the server is set up from its settings (ServiceSetup) when it starts */
 	private volatile boolean serviceSetup;
 
 	@Override

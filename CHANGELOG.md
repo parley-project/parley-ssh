@@ -8,8 +8,10 @@
   events to its `ServerSession`; the session and the SSH client are unchanged.
 - **Settings:** the server has `ParleyServer`'s settings (more ports with `listeners`, buffer sizes); `NioServer`'s own,
   such as `maxInputBuffer`, are gone.
-- It is listed as a `ParleyServer` service, so parley-server-admin can install it. SSH's own settings (host keys, shell...)
-  are not yet described to it.
+- It is listed as a `ParleyServer` service, so parley-server-admin can install it.
+- **Admin settings:** host key folder, home folders, trusted user CA keys, revoked keys and the shell are described, so
+  parley-server-admin shows them. A server given settings with `applySettings` is set up as `main` sets one up (host keys,
+  logins, SFTP).
 - **`SshClient` runs on a parley-core `Hub`** (it used `NioClient`). `getNioClient()` is gone.
 
 ### Changed (2026-12-18: PrivateKeys is in parley-net)
