@@ -27,13 +27,15 @@ package us.bringardner.parley.ssh.client;
 
 import java.io.Closeable;
 import java.io.IOException;
+import us.bringardner.parley.core.hub.Hubs;
+import us.bringardner.parley.core.hub.Hub;
 import java.io.InterruptedIOException;
-import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
 import java.security.SecureRandom;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -41,15 +43,14 @@ import java.util.concurrent.TimeoutException;
 import us.bringardner.parley.core.BaseObject;
 import us.bringardner.parley.core.NamedThreadFactory;
 import us.bringardner.parley.net.nio.LineFrameDecoder;
-import us.bringardner.parley.net.nio.NioClient;
 import us.bringardner.parley.ssh.SshConstants;
 import us.bringardner.parley.ssh.algorithms.SshAlgorithms;
 import us.bringardner.parley.ssh.transport.SshTransport;
 
 /**
  * An SSH client, in the spirit of JSch's JSch and MINA's SshClient: configure it once, then
- * {@link #connect(String, int)} as many sessions as needed. Built on the framework's
- * non-blocking {@link NioClient}: one selector thread serves all of a client's sessions, and
+ * {@link #connect(String, int)} as many sessions as needed. Built on a parley-core
+ * {@link Hub}: one selector thread serves all of a client's sessions, and
  * their messages are handled on a small pool of threads.
  *
  * <pre>
@@ -68,7 +69,8 @@ public class SshClient extends BaseObject implements Closeable {
 	/** How long connecting and the first key exchange may take (ms) */
 	public static final long DEFAULT_CONNECT_TIMEOUT = 30000;
 
-	private final NioClient nio;
+	/** SSH encrypts itself, so the hub has no owner: it never needs a TLS profile */
+	private final Hub hub = Hubs.create(null);
 	private final ExecutorService executor;
 	private final SecureRandom random = new SecureRandom();
 	private volatile SshAlgorithms algorithms = SshAlgorithms.defaults();
@@ -78,13 +80,7 @@ public class SshClient extends BaseObject implements Closeable {
 	private volatile long keepAliveInterval;
 
 	public SshClient() {
-		nio = new NioClient("SshClient");
-		// SSH encrypts itself: never TLS, whatever a "secure" property says
-		nio.setSecure(false);
 		executor = Executors.newCachedThreadPool(NamedThreadFactory.numbered("SshClient-"));
-		nio.setHandlerExecutor(executor);
-		// The transport has its own limits, the framework's must not cut packets short
-		nio.setMaxInputBuffer(2*1024*1024);
 	}
 
 	/**
@@ -104,12 +100,19 @@ public class SshClient extends BaseObject implements Closeable {
 				session.disconnect(SshConstants.SSH_DISCONNECT_BY_APPLICATION, "Connect failed");
 			}
 		});
-		// The identification line, then the transport switches to its packet decoder
-		nio.connect(new InetSocketAddress(host, port), session, new LineFrameDecoder(1024)).whenComplete((c, error) -> {
-			if( error != null ) {
-				ret.completeExceptionally(error);
-			}
-		});
+		long idle = keepAliveInterval;
+		// the hub waits for the TCP connection, so it is made off the caller's thread
+		try {
+			executor.execute(() -> {
+				try {
+					hub.connect(host, port, false, c -> new SshClientProcessor(c, session, idle), timeout);
+				} catch (IOException | RuntimeException e) {
+					ret.completeExceptionally(e);
+				}
+			});
+		} catch (RejectedExecutionException e) {
+			ret.completeExceptionally(new IOException("The client is closed", e));
+		}
 		return ret;
 	}
 
@@ -161,7 +164,7 @@ public class SshClient extends BaseObject implements Closeable {
 	 */
 	@Override
 	public void close() {
-		nio.close();
+		hub.close();
 		executor.shutdown();
 	}
 
@@ -209,7 +212,6 @@ public class SshClient extends BaseObject implements Closeable {
 	 */
 	public void setKeepAliveInterval(long milliSeconds) {
 		this.keepAliveInterval = milliSeconds;
-		nio.setMaxIdleTime(milliSeconds);
 	}
 
 	public long getConnectTimeout() {
@@ -221,13 +223,5 @@ public class SshClient extends BaseObject implements Closeable {
 	 */
 	public void setConnectTimeout(long milliSeconds) {
 		this.connectTimeout = milliSeconds;
-		nio.setConnectTimeout((int) Math.min(Integer.MAX_VALUE, milliSeconds));
-	}
-
-	/**
-	 * @return the framework client underneath, for socket options
-	 */
-	public NioClient getNioClient() {
-		return nio;
 	}
 }

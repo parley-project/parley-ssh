@@ -10,6 +10,7 @@
   such as `maxInputBuffer`, are gone.
 - It is listed as a `ParleyServer` service, so parley-server-admin can install it. SSH's own settings (host keys, shell...)
   are not yet described to it.
+- **`SshClient` runs on a parley-core `Hub`** (it used `NioClient`). `getNioClient()` is gone.
 
 ### Changed (2026-12-18: PrivateKeys is in parley-net)
 
