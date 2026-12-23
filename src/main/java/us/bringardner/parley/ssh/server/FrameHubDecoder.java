@@ -20,11 +20,15 @@ final class FrameHubDecoder implements HubDecoder {
 	/** The message of a frame that only takes bytes from the hub: there is nothing to handle yet */
 	static final Object NOTHING = new Object();
 
+	/** A larger buffer is let go once it is empty, so an idle connection doesn't keep a big packet's memory */
+	static final int KEEP = 64*1024;
+
 	private static final byte[] EMPTY = new byte[0];
 
 	private final IFrameDecoder decoder;
 	// received from the hub and not yet taken by the decoder; the hub calls from one thread at a time
 	private byte[] held = EMPTY;
+	private int count;
 
 	FrameHubDecoder(IFrameDecoder decoder) {
 		this.decoder = decoder;
@@ -32,9 +36,15 @@ final class FrameHubDecoder implements HubDecoder {
 
 	@Override
 	public HubFrame decode(byte[] data, int length) {
-		ByteBuffer in = ByteBuffer.allocate(held.length+length);
-		in.put(held).put(data, 0, length);
-		in.flip();
+		int before = count;
+		ByteBuffer in;
+		if( before == 0 ) {
+			// nothing held: data is the hub's own copy, it can be read where it is
+			in = ByteBuffer.wrap(data, 0, length);
+		} else {
+			append(data, length);
+			in = ByteBuffer.wrap(held, 0, count);
+		}
 		ByteBuffer frame;
 		try {
 			frame = decoder.decode(in);
@@ -42,12 +52,38 @@ final class FrameHubDecoder implements HubDecoder {
 			throw new UncheckedIOException(e);
 		}
 		if( frame == null ) {
-			held = Arrays.copyOfRange(in.array(), in.position(), in.limit());
+			keep(in);
 			return new HubFrame(NOTHING, length);
 		}
 		// the bytes after the frame stay in the hub, for whatever decoder is set next
-		int taken = in.position()-held.length;
-		held = EMPTY;
+		int taken = in.position()-before;
+		count = 0;
+		if( held.length > KEEP ) {
+			held = EMPTY;
+		}
 		return new HubFrame(frame, taken);
+	}
+
+	/** Add to what is held, growing by doubling so a large packet isn't copied again for every read */
+	private void append(byte[] data, int length) {
+		if( count+length > held.length ) {
+			held = Arrays.copyOf(held, Math.max(count+length, held.length*2));
+		}
+		System.arraycopy(data, 0, held, count, length);
+		count += length;
+	}
+
+	/** Hold what the decoder didn't take of in, which wraps either held or the hub's copy */
+	private void keep(ByteBuffer in) {
+		int rest = in.remaining();
+		if( in.array() == held ) {
+			if( in.position() > 0 ) {
+				System.arraycopy(held, in.position(), held, 0, rest);
+			}
+			count = rest;
+		} else {
+			count = 0;
+			append(Arrays.copyOfRange(in.array(), in.position(), in.limit()), rest);
+		}
 	}
 }
