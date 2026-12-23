@@ -70,11 +70,23 @@ public class ProcessCommandFactory extends BaseObject implements ICommandFactory
 		this.directory = directory;
 	}
 
+	//  asked here, not in PtyProcesses: that class can't even be loaded without pty4j
+	private static final boolean PTY_AVAILABLE = isOnClassPath("com.pty4j.PtyProcessBuilder");
+
+	private static boolean isOnClassPath(String className) {
+		try {
+			Class.forName(className, false, ProcessCommandFactory.class.getClassLoader());
+			return true;
+		} catch (ClassNotFoundException | LinkageError e) {
+			return false;
+		}
+	}
+
 	/**
 	 * @return true if commands can get a pseudo terminal (pty4j is on the class path)
 	 */
 	public static boolean isPtySupported() {
-		return PtyProcesses.isAvailable();
+		return PTY_AVAILABLE;
 	}
 
 	protected static boolean isWindows() {
@@ -104,7 +116,7 @@ public class ProcessCommandFactory extends BaseObject implements ICommandFactory
 
 			@Override
 			public void start(CommandEnvironment env, InputStream in, OutputStream out, OutputStream err, IntConsumer exit) throws IOException {
-				boolean pty = env.hasPty() && PtyProcesses.isAvailable();
+				boolean pty = env.hasPty() && PTY_AVAILABLE;
 				Process p;
 				if( pty ) {
 					Map<String, String> penv = new HashMap<String, String>(System.getenv());

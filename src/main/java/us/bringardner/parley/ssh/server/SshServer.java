@@ -466,7 +466,12 @@ public class SshServer extends ParleyServer {
 					} else if( shellCommandSetting() != null ) {
 						List<String> line = splitCommandLine(shellCommandSetting());
 						shellFactory = new ProcessShellFactory(null, line);
-						logInfo("Server "+getName()+" runs "+line+" as its shell"+(ProcessCommandFactory.isPtySupported() ? ", on a pseudo terminal" : " (no pty4j: without a pseudo terminal)"));
+						if( ProcessCommandFactory.isPtySupported() ) {
+							logInfo("Server "+getName()+" runs "+line+" as its shell, on a pseudo terminal");
+						} else {
+							logWarn("Server "+getName()+" runs "+line+" as its shell without a pseudo terminal, because pty4j isn't on the class path: "
+									+"single commands work, interactive logins don't. Add pty4j to the class path for them");
+						}
 					} else {
 						shellFactory = defaultShellFactory();
 						if( shellFactory == null ) {

@@ -2,6 +2,11 @@
 
 ## parley-ssh 2.0.0 (unreleased)
 
+### Fixed (2026-12-23)
+
+- **A shell command no longer crashes the server when pty4j isn't on the class path** (`NoClassDefFoundError:
+  com/pty4j/PtyProcess`). The server starts and warns that only single commands work: an interactive login needs pty4j.
+
 ### Changed (2026-12-22: `SshServer` is a `ParleyServer`)
 
 - **`SshServer` extends `ParleyServer`** (it was a `NioServer`). A connection is an `SshProcessor` that passes the hub's

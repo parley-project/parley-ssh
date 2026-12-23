@@ -38,31 +38,14 @@ import com.pty4j.WinSize;
  * Processes on a pseudo terminal, through pty4j (an optional dependency). The only class
  * that uses pty4j, so the others load without it: check {@link #isAvailable()} first.
  *
+ * Its types are pty4j's, so Java can't load it without pty4j: ask
+ * {@link ProcessCommandFactory#isPtySupported()} before touching it.
+ *
  * @author Tony Bringardner
  */
 final class PtyProcesses {
 
-	private static final boolean AVAILABLE;
-
-	static {
-		boolean ok;
-		try {
-			Class.forName("com.pty4j.PtyProcessBuilder", false, PtyProcesses.class.getClassLoader());
-			ok = true;
-		} catch (ClassNotFoundException | LinkageError e) {
-			ok = false;
-		}
-		AVAILABLE = ok;
-	}
-
 	private PtyProcesses() {
-	}
-
-	/**
-	 * @return true if pty4j is on the class path
-	 */
-	static boolean isAvailable() {
-		return AVAILABLE;
 	}
 
 	/**
