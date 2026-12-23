@@ -5,6 +5,8 @@ import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 
 import us.bringardner.parley.core.hub.HubConnection;
+import us.bringardner.parley.net.nio.FrameHubDecoder;
+import us.bringardner.parley.net.server.HubNioConnection;
 import us.bringardner.parley.net.IConnection;
 import us.bringardner.parley.net.nio.LineFrameDecoder;
 import us.bringardner.parley.net.server.AbstractEventProcessor;
@@ -19,7 +21,7 @@ final class SshProcessor extends AbstractEventProcessor {
 	private static final int MAX_VERSION_LINE = 1024;
 
 	private transient ServerSession ssh;
-	private transient SshHubConnection nio;
+	private transient HubNioConnection nio;
 
 	@FunctionalInterface
 	private interface Event {
@@ -31,7 +33,7 @@ final class SshProcessor extends AbstractEventProcessor {
 		super.setConnection(connection);
 		HubConnection hub = getHubConnection();
 		ssh = new ServerSession((SshServer) getServer());
-		nio = new SshHubConnection(hub, this, ssh);
+		nio = new HubNioConnection(hub, this, ssh);
 		// the identification line; the transport then switches to its packet decoder
 		nio.setDecoder(new LineFrameDecoder(MAX_VERSION_LINE));
 	}
