@@ -33,6 +33,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.Tag;
 
 import us.bringardner.parley.net.server.PropertiesUserRegistry;
 import us.bringardner.parley.ssh.SshConstants;
@@ -55,6 +56,7 @@ import us.bringardner.parley.logging.testing.ErrorsExpected;
  * pty with plug-in commands, flow control, and permissions from the access control list.
  */
 @ErrorsExpected
+@Tag("smoke")
 public class ServerTest {
 
 	@TempDir

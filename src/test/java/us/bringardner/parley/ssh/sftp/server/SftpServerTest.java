@@ -26,6 +26,7 @@ import org.apache.sshd.sftp.client.SftpClientFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.Tag;
 
 import com.jcraft.jsch.ChannelSftp;
 import com.jcraft.jsch.JSch;
@@ -52,6 +53,7 @@ import us.bringardner.parley.ssh.sftp.SftpHandle;
  * The SFTP server on FileSource: the library's client (every operation, the root as a
  * sandbox), MINA's and JSch's SFTP clients, read-only mode and an in-memory file system.
  */
+@Tag("smoke")
 public class SftpServerTest {
 
 	@TempDir
