@@ -6,7 +6,8 @@
 
 - The service's SFTP root is the principal's `userRoot` folder **inside the DataStore**, not a path on the machine,
   and a user with no `userRoot` has no SFTP (it used to be `HOMES/USER`).
-- **Before upgrading:** give the SSH server the same DataStore as FTP, and change each `userRoot` that was a path
+- **Before upgrading:** make the SSH server's DataStore the folder that is FTP's root (in the mail suite, the
+  `.ftp` folder of the mail store), so that a `userRoot` means the same folder in both, and change each `userRoot` that was a path
   on the machine into a path inside it.
 
 ### Fixed (2026-12-23)
