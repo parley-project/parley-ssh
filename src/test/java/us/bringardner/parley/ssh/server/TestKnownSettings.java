@@ -55,6 +55,7 @@ public class TestKnownSettings {
 		SshClient client = new SshClient();
 		try {
 			server.setUserRegistry(new TestUsers());
+			server.setDataStore(us.bringardner.parley.files.FileSourceFactory.fileProxyFactory.createFileSource(homes.getPath()));
 			new ServiceSetup(fs(conf), false, false).configure(server);
 			server.startAndWait(5000);
 			client.setHostKeyVerifier(HostKeyVerifiers.acceptAll());

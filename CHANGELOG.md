@@ -2,6 +2,13 @@
 
 ## parley-ssh 2.0.0 (unreleased)
 
+### Changed (2026-12-26: SFTP reads a user's folder as FTP does)
+
+- The service's SFTP root is the principal's `userRoot` folder **inside the DataStore**, not a path on the machine,
+  and a user with no `userRoot` has no SFTP (it used to be `HOMES/USER`).
+- **Before upgrading:** give the SSH server the same DataStore as FTP, and change each `userRoot` that was a path
+  on the machine into a path inside it.
+
 ### Fixed (2026-12-23)
 
 - **A shell command no longer crashes the server when pty4j isn't on the class path** (`NoClassDefFoundError:

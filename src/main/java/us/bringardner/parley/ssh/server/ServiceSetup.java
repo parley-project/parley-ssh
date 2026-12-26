@@ -51,8 +51,8 @@ import us.bringardner.parley.ssh.SshFiles;
  * {@code UserRegistry}; required) says who the users are and what they may do, and checks
  * passwords; keys are in each user's HOMES/USER/.ssh/authorized_keys, and user certificates
  * are signed by a trusted CA (a key or certificate logs in a user the registry knows). SFTP
- * puts each user in their home: the principal's {@code userRoot} attribute, as for FTP, else
- * HOMES/USER.
+ * puts each user in the principal's {@code userRoot} folder inside the DataStore, as FTP does;
+ * a user with none has no SFTP.
  * <p>
  * Every session runs as the account the service runs as, whoever logged in.
  *
@@ -141,8 +141,8 @@ final class ServiceSetup {
 			throw new IOException(e.getMessage());
 		}
 
-		SftpSetup.add(server, homes);
-		server.logInfo("SFTP: each user in their userRoot, else "+homes+sep+"USER");
+		SftpSetup.add(server);
+		server.logInfo("SFTP: each user in their userRoot, inside the DataStore; a user with none has no SFTP");
 	}
 
 	private static String setting(SshServer server, String name) {

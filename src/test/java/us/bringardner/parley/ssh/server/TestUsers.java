@@ -100,8 +100,15 @@ public class TestUsers implements UserRegistry {
 		return name != null && !name.isEmpty() && (names == null || names.contains(name));
 	}
 
+	/** The user who has no folder */
+	static final String NO_FOLDER = "carol";
+
+	/** Each user's folder is its own name, inside the server's DataStore; {@value #NO_FOLDER} has none */
 	private static ParleyPrincipal principal(String name) {
-		return BasicParleyPrincipal.user(EntityId.of("user:"+name), name);
+		if( NO_FOLDER.equals(name) ) {
+			return BasicParleyPrincipal.user(EntityId.of("user:"+name), name);
+		}
+		return new BasicParleyPrincipal(EntityId.of("user:"+name), name, false, Collections.singletonMap("userRoot", "/"+name));
 	}
 
 	@Override

@@ -26,7 +26,8 @@
 package us.bringardner.parley.ssh.server;
 
 import java.io.IOException;
-import java.util.regex.Pattern;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.files.fileproxy.FileProxyFactory;
@@ -43,36 +44,57 @@ final class SftpSetup {
 
 	/** The principal's attribute for a user's root folder: the same one FTP uses */
 	static final String PARAMETER_USER_ROOT = "userRoot";
-	/** User names that can't climb out of the homes folder */
-	private static final Pattern SAFE_USER = Pattern.compile("[A-Za-z0-9._][A-Za-z0-9._-]*");
-
 	private SftpSetup() {
 	}
 
 	/**
-	 * Each user's root: the principal's userRoot attribute, else homes/USER; a user with neither
-	 * folder gets no SFTP
+	 * Each user's root is the principal's userRoot attribute, as for FTP; a user without one gets no
+	 * SFTP. With a DataStore it is a folder inside it ({@code /} is all of it), made if missing.
 	 */
-	static void add(SshServer server, FileSource homes) {
+	static void add(SshServer server) {
 		server.addSubsystem(new SftpSubsystemFactory(env -> {
-			FileSource dir = rootOf(env.getPrincipal(), env.getUser(), homes);
+			FileSource dir = rootOf(env.getPrincipal(), server.getDataStore());
 			if( dir == null || !dir.isDirectory() ) {
-				server.logInfo("No SFTP for "+env.getUser()+": no folder "+dir);
+				server.logInfo("No SFTP for "+env.getUser()+": "+(dir == null ? "no folder" : "not a folder: "+dir));
 				return null;
 			}
-			return new FileProxyFactory().createFileSource(dir.getCanonicalPath());
+			if( dir.getFileSourceFactory() instanceof FileProxyFactory ) {
+				return new FileProxyFactory().createFileSource(dir.getCanonicalPath());
+			}
+			return dir;
 		}));
 	}
 
-	/** null for a user name that could leave the homes folder */
-	static FileSource rootOf(ParleyPrincipal principal, String user, FileSource homes) throws IOException {
+	/**
+	 * The folder of a user, or null for none. Without a DataStore the attribute is a path on this
+	 * machine, and {@code /} (all of a DataStore) is then none, not all of the machine.
+	 */
+	static FileSource rootOf(ParleyPrincipal principal, FileSource dataStore) throws IOException {
 		Object root = principal == null ? null : principal.getAttribute(PARAMETER_USER_ROOT);
-		if( root != null && !root.toString().trim().isEmpty() ) {
-			return SshFiles.local(root.toString().trim());
-		}
-		if( user == null || !SAFE_USER.matcher(user).matches() || user.contains("..") ) {
+		if( root == null || root.toString().trim().isEmpty() ) {
 			return null;
 		}
-		return homes.getChild(user);
+		String path = root.toString().trim();
+		if( dataStore == null ) {
+			return path.equals("/") ? null : SshFiles.local(path);
+		}
+		// ".." never leaves the DataStore
+		Deque<String> names = new ArrayDeque<>();
+		for(String name : path.replace('\\', '/').split("/")) {
+			if( name.equals("..") ) {
+				names.pollLast();
+			} else if( !name.isEmpty() && !name.equals(".") ) {
+				names.add(name);
+			}
+		}
+		FileSource dir = dataStore;
+		for(String name : names) {
+			dir = dir.getChild(name);
+		}
+		if( !dir.exists() && !dir.mkdirs() ) {
+			return null;
+		}
+		return dir;
 	}
+
 }

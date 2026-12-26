@@ -98,6 +98,8 @@ public class ServiceSetupTest {
 		SshServer s = new SshServer(ServiceSetup.DEFAULT_PORT);
 		s.setName("service-test");
 		server = s;
+		// users' folders are inside the DataStore
+		s.setDataStore(fs(homes));
 		new ServiceSetup(fs(conf), false, false).configure(s);
 		s.startAndWait(10000);
 		return s;
@@ -165,7 +167,7 @@ public class ServiceSetupTest {
 	}
 
 	@Test
-	public void noSftpWithoutAHomeFolder() throws Exception {
+	public void noSftpWithoutAUserRoot() throws Exception {
 		KeyPair carol = CertificateTest.ec("secp256r1");
 		KeyPair ca = CertificateTest.ec("secp384r1");
 		Files.createDirectories(new File(conf, ServiceSetup.HOST_KEY_FOLDER).toPath());
@@ -173,7 +175,7 @@ public class ServiceSetupTest {
 				(SshPublicKeys.toOpenSsh(ca.getPublic())+" test-ca\n").getBytes(StandardCharsets.UTF_8));
 		start();
 		ClientSession s = connect();
-		// (carol has a certificate but no home folder)
+		// (carol has a certificate but no userRoot)
 		s.authenticateAndWait("carol", new PublicKeyAuth().addCertificate(carol, CertificateTest.user(carol, ca, null, null, "carol")));
 		assertThrows(Exception.class, () -> SftpClient.open(s));
 	}
@@ -219,16 +221,25 @@ public class ServiceSetupTest {
 
 	@Test
 	public void sftpRoot() throws Exception {
-		File h = new File("/home");
+		File store = new File(dir, "store");
+		assertTrue(store.mkdirs());
 		us.bringardner.parley.iam.EntityId id = us.bringardner.parley.iam.EntityId.of("user:frank");
-		us.bringardner.parley.iam.ParleyPrincipal p = us.bringardner.parley.iam.principal.BasicParleyPrincipal.user(id, "frank");
-		assertEquals(fs(new File(h, "frank")), SftpSetup.rootOf(p, "frank", fs(h)));
-		p = new us.bringardner.parley.iam.principal.BasicParleyPrincipal(id, "frank", false,
-				Collections.singletonMap(SftpSetup.PARAMETER_USER_ROOT, "/srv/frank"));
-		assertEquals(fs(new File("/srv/frank")), SftpSetup.rootOf(p, "frank", fs(h)), "the principal's userRoot, as FTP");
-		assertNull(SftpSetup.rootOf(null, "..", fs(h)));
-		assertNull(SftpSetup.rootOf(null, "a/b", fs(h)));
-		assertNull(SftpSetup.rootOf(null, "-x", fs(h)));
+		assertNull(SftpSetup.rootOf(us.bringardner.parley.iam.principal.BasicParleyPrincipal.user(id, "frank"), fs(store)), "no userRoot, no SFTP");
+		assertNull(SftpSetup.rootOf(null, fs(store)));
+		assertNull(SftpSetup.rootOf(frank(id, " "), fs(store)));
+		assertEquals(fs(new File(store, "a.test/frank")).getAbsolutePath(),
+				SftpSetup.rootOf(frank(id, "/a.test/frank"), fs(store)).getAbsolutePath());
+		assertTrue(new File(store, "a.test/frank").isDirectory(), "made, as FTP makes it");
+		assertEquals(fs(store).getAbsolutePath(), SftpSetup.rootOf(frank(id, "/"), fs(store)).getAbsolutePath());
+		assertEquals(fs(new File(store, "etc")).getAbsolutePath(),
+				SftpSetup.rootOf(frank(id, "/../../etc"), fs(store)).getAbsolutePath(), "never above the DataStore");
+		assertNull(SftpSetup.rootOf(frank(id, "/"), null), "with no DataStore, / is not the whole machine");
+		assertEquals(fs(new File("/srv/frank")), SftpSetup.rootOf(frank(id, "/srv/frank"), null));
+	}
+
+	private static us.bringardner.parley.iam.ParleyPrincipal frank(us.bringardner.parley.iam.EntityId id, String root) {
+		return new us.bringardner.parley.iam.principal.BasicParleyPrincipal(id, "frank", false,
+				Collections.singletonMap(SftpSetup.PARAMETER_USER_ROOT, root));
 	}
 
 	@Test

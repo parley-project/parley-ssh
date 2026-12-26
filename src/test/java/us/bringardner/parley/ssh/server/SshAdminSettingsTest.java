@@ -46,6 +46,7 @@ public class SshAdminSettingsTest {
 		}
 		server = new SshServer(1);
 		server.setUserRegistry(new TestUsers());
+		server.setDataStore(us.bringardner.parley.files.FileSourceFactory.fileProxyFactory.createFileSource(homes.getAbsolutePath()));
 		Map<String, String> values = new LinkedHashMap<String, String>();
 		values.put("parley.ssh.port", String.valueOf(port));
 		values.put("parley.ssh.hostKeyDir", hostKeys.getAbsolutePath());
