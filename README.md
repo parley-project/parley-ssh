@@ -247,8 +247,10 @@ error names the setting. There are no built-in users.
   permissions: `alice, {PBKDF2}..., exec|shell|sftp|forward`). A registry that can't answer gets "service not
   available" and the client is disconnected.
 - **SFTP's root** (the service, and `SftpSubsystemFactory`s that ask) comes from the principal's `userRoot`
-  attribute. In the service it is a folder inside the DataStore (`/` is all of it); a user with none has no SFTP.
-  With no DataStore it is a path on this machine, and `/` is refused.
+  attribute, by FTP's rules: in the service it is a folder below the SFTP root (`/` is all of it), made if
+  missing; a user with none has no SFTP. The SFTP root is `parley.ssh.root` (a path inside the DataStore, or a
+  `filesource:` URL), else the DataStore, else `/ftp` (Windows `C:/ftp`). Give it the folder that is FTP's root
+  and a `userRoot` means the same folder in both.
 
 
 ### Properties
@@ -336,8 +338,8 @@ command line and a settings file (the command line wins), then it sets the serve
 or the folder of the file the `PARLEY_CONF` environment variable names. The user registry says who
 the users are; they log in with a password (checked by the registry), a key in
 `HOMES/USER/.ssh/authorized_keys`, or a certificate signed by a trusted CA. SFTP puts each user in
-the principal's `userRoot` folder (the one FTP uses) inside the server's DataStore; a user with none
-gets no SFTP. The shell is fsh when it is on the class path (`shellFactory`).
+the principal's `userRoot` folder (the one FTP uses) below the SFTP root (`parley.ssh.root`); a user
+with none gets no SFTP. The shell is fsh when it is on the class path (`shellFactory`).
 
 The process exits with 1 when the server can't start (a port in use, a missing CA file, no user
 registry, or a shell that can't be made), so the service manager sees it. Stopping the process

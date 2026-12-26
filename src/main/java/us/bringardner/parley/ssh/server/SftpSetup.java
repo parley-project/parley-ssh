@@ -32,7 +32,6 @@ import java.util.Deque;
 import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.files.fileproxy.FileProxyFactory;
 import us.bringardner.parley.iam.ParleyPrincipal;
-import us.bringardner.parley.ssh.SshFiles;
 import us.bringardner.parley.ssh.sftp.server.SftpSubsystemFactory;
 
 /**
@@ -44,16 +43,21 @@ final class SftpSetup {
 
 	/** The principal's attribute for a user's root folder: the same one FTP uses */
 	static final String PARAMETER_USER_ROOT = "userRoot";
+	/** The setting for the folder the users' folders are below: FTP's is ftp.server.root */
+	static final String PROPERTY_ROOT = "root";
+
 	private SftpSetup() {
 	}
 
 	/**
-	 * Each user's root is the principal's userRoot attribute, as for FTP; a user without one gets no
-	 * SFTP. With a DataStore it is a folder inside it ({@code /} is all of it), made if missing.
+	 * As for FTP: each user's folder is the principal's userRoot attribute, a folder below the server's SFTP root
+	 * ({@code /} is all of it), made if missing. A user without one gets no SFTP.
+	 *
+	 * @param defaultRoot the SFTP root of a server with no {@value #PROPERTY_ROOT} setting and no DataStore
 	 */
-	static void add(SshServer server) {
+	static void add(SshServer server, String defaultRoot) {
 		server.addSubsystem(new SftpSubsystemFactory(env -> {
-			FileSource dir = rootOf(env.getPrincipal(), server.getDataStore());
+			FileSource dir = rootOf(env.getPrincipal(), server.sftpRoot(defaultRoot));
 			if( dir == null || !dir.isDirectory() ) {
 				server.logInfo("No SFTP for "+env.getUser()+": "+(dir == null ? "no folder" : "not a folder: "+dir));
 				return null;
@@ -65,29 +69,22 @@ final class SftpSetup {
 		}));
 	}
 
-	/**
-	 * The folder of a user, or null for none. Without a DataStore the attribute is a path on this
-	 * machine, and {@code /} (all of a DataStore) is then none, not all of the machine.
-	 */
-	static FileSource rootOf(ParleyPrincipal principal, FileSource dataStore) throws IOException {
+	/** The folder of a user below the SFTP root, or null for none */
+	static FileSource rootOf(ParleyPrincipal principal, FileSource sftpRoot) throws IOException {
 		Object root = principal == null ? null : principal.getAttribute(PARAMETER_USER_ROOT);
 		if( root == null || root.toString().trim().isEmpty() ) {
 			return null;
 		}
-		String path = root.toString().trim();
-		if( dataStore == null ) {
-			return path.equals("/") ? null : SshFiles.local(path);
-		}
-		// ".." never leaves the DataStore
+		// ".." never leaves the SFTP root
 		Deque<String> names = new ArrayDeque<>();
-		for(String name : path.replace('\\', '/').split("/")) {
+		for(String name : root.toString().trim().replace('\\', '/').split("/")) {
 			if( name.equals("..") ) {
 				names.pollLast();
 			} else if( !name.isEmpty() && !name.equals(".") ) {
 				names.add(name);
 			}
 		}
-		FileSource dir = dataStore;
+		FileSource dir = sftpRoot;
 		for(String name : names) {
 			dir = dir.getChild(name);
 		}

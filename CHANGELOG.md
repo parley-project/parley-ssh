@@ -4,11 +4,12 @@
 
 ### Changed (2026-12-26: SFTP reads a user's folder as FTP does)
 
-- The service's SFTP root is the principal's `userRoot` folder **inside the DataStore**, not a path on the machine,
-  and a user with no `userRoot` has no SFTP (it used to be `HOMES/USER`).
-- **Before upgrading:** make the SSH server's DataStore the folder that is FTP's root (in the mail suite, the
-  `.ftp` folder of the mail store), so that a `userRoot` means the same folder in both, and change each `userRoot` that was a path
-  on the machine into a path inside it.
+- The service reads the principal's `userRoot` as FTP does: a folder below the SFTP root (`/` is all of it), never
+  a path on the machine. A user with no `userRoot` has no SFTP (it used to be `HOMES/USER`).
+- New setting `parley.ssh.root`: the SFTP root, a path inside the DataStore or a `filesource:` URL. Without it the
+  root is the DataStore, and with no DataStore `/ftp` (Windows `C:/ftp`), as FTP's is.
+- **Before upgrading:** make the SFTP root the folder that is FTP's root (in the mail suite, the `.ftp` folder of
+  the mail store), and change each `userRoot` that was a path on the machine into a path below it.
 
 ### Fixed (2026-12-23)
 

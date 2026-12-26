@@ -12,6 +12,7 @@ parley.ssh.shellFactory
 # SshServer as a service (its main)
 parley.ssh.configFile
 parley.ssh.homes
+parley.ssh.root
 parley.ssh.trustedUserCaKeys
 
 # SFTP

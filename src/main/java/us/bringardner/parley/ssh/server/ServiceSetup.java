@@ -41,6 +41,7 @@ import us.bringardner.parley.ssh.SshFiles;
  *   host keys          parley.ssh.hostKeyDir         CONF/ssh (made, readable by the owner only)
  *   port               parley.ssh.port               22
  *   users' homes       parley.ssh.homes              /home (macOS /Users, Windows C:\Users)
+ *   SFTP root          parley.ssh.root               the DataStore; with none, /ftp (Windows C:/ftp)
  *   trusted user CAs   parley.ssh.trustedUserCaKeys  CONF/ssh/trusted_user_ca_keys, when it is there
  * </pre>
  *
@@ -51,7 +52,7 @@ import us.bringardner.parley.ssh.SshFiles;
  * {@code UserRegistry}; required) says who the users are and what they may do, and checks
  * passwords; keys are in each user's HOMES/USER/.ssh/authorized_keys, and user certificates
  * are signed by a trusted CA (a key or certificate logs in a user the registry knows). SFTP
- * puts each user in the principal's {@code userRoot} folder inside the DataStore, as FTP does;
+ * puts each user in the principal's {@code userRoot} folder below the SFTP root, as FTP does;
  * a user with none has no SFTP.
  * <p>
  * Every session runs as the account the service runs as, whoever logged in.
@@ -141,8 +142,8 @@ final class ServiceSetup {
 			throw new IOException(e.getMessage());
 		}
 
-		SftpSetup.add(server);
-		server.logInfo("SFTP: each user in their userRoot, inside the DataStore; a user with none has no SFTP");
+		SftpSetup.add(server, windows ? "C:/ftp" : "/ftp");
+		server.logInfo("SFTP: each user in their userRoot, below the SFTP root; a user with none has no SFTP");
 	}
 
 	private static String setting(SshServer server, String name) {

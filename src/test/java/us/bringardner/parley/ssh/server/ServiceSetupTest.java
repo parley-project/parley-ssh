@@ -233,8 +233,21 @@ public class ServiceSetupTest {
 		assertEquals(fs(store).getAbsolutePath(), SftpSetup.rootOf(frank(id, "/"), fs(store)).getAbsolutePath());
 		assertEquals(fs(new File(store, "etc")).getAbsolutePath(),
 				SftpSetup.rootOf(frank(id, "/../../etc"), fs(store)).getAbsolutePath(), "never above the DataStore");
-		assertNull(SftpSetup.rootOf(frank(id, "/"), null), "with no DataStore, / is not the whole machine");
-		assertEquals(fs(new File("/srv/frank")), SftpSetup.rootOf(frank(id, "/srv/frank"), null));
+	}
+
+	/** The SFTP root is found as FTP finds its root */
+	@Test
+	public void theSftpRootAsFtps() throws Exception {
+		File fallback = new File(dir, "fallback");
+		File store = new File(dir, "store");
+		assertTrue(store.mkdirs());
+		SshServer s = new SshServer(ServiceSetup.DEFAULT_PORT);
+		assertEquals(fs(fallback).getAbsolutePath(), s.sftpRoot(fallback.getPath()).getAbsolutePath(), "no setting, no DataStore");
+		s.setDataStore(fs(store));
+		assertEquals(fs(store).getAbsolutePath(), s.sftpRoot(fallback.getPath()).getAbsolutePath(), "the DataStore");
+		set(SftpSetup.PROPERTY_ROOT, "/.ftp");
+		assertEquals(fs(new File(store, ".ftp")).getAbsolutePath(), s.sftpRoot(fallback.getPath()).getAbsolutePath(),
+				"a path inside the DataStore");
 	}
 
 	private static us.bringardner.parley.iam.ParleyPrincipal frank(us.bringardner.parley.iam.EntityId id, String root) {

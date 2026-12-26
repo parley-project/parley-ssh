@@ -27,6 +27,7 @@ package us.bringardner.parley.ssh.server;
 
 import us.bringardner.parley.core.setting.SettingType;
 import us.bringardner.parley.core.setting.SettingDescriptor;
+import us.bringardner.parley.files.FileSource;
 import java.io.IOException;
 import java.security.KeyPair;
 import java.security.SecureRandom;
@@ -202,13 +203,28 @@ public class SshServer extends ParleyServer {
 		serviceSetup = true;
 	}
 
+	/**
+	 * The folder the users' SFTP folders are below, found as FTP finds its root: the
+	 * {@code parley.ssh.root} setting, a path inside the DataStore or a {@code filesource:} URL;
+	 * without it the DataStore itself, and with no DataStore either, DEFAULT_ROOT.
+	 */
+	FileSource sftpRoot(String defaultRoot) throws IOException {
+		String text = getProperty(propertyName(SftpSetup.PROPERTY_ROOT));
+		if( text != null && !text.trim().isEmpty() ) {
+			return resolveInDataStore(text);
+		}
+		return getDataStore() != null ? getDataStore() : SshFiles.local(defaultRoot);
+	}
+
 	@Override
 	public List<SettingDescriptor> getSettingDescriptors() {
 		List<SettingDescriptor> ret = super.getSettingDescriptors();
 		ret.add(text(PROPERTY_HOST_KEY_DIR, "Host key folder",
 				"Where the server's host keys are kept; they are made the first time. Empty: the ssh folder in Parley's settings folder, which this server must be able to write."));
+		ret.add(text(SftpSetup.PROPERTY_ROOT, "SFTP root",
+				"The folder that users' folders (userRoot) are below: a path inside the data store, or a filesource: URL. Empty: the data store itself, and with no data store /ftp (C:/ftp on Windows), as for FTP."));
 		ret.add(text(ServiceSetup.PROPERTY_HOMES, "Home folders",
-				"The folder that holds each user's home, for authorized_keys and SFTP. Empty: this system's usual one."));
+				"The folder that holds each user's home, for authorized_keys. Empty: this system's usual one."));
 		ret.add(text(ServiceSetup.PROPERTY_TRUSTED_USER_CA_KEYS, "Trusted user CA keys",
 				"A file of certificate authority keys; users with a certificate signed by one can log in."));
 		ret.add(text(PROPERTY_REVOKED_KEYS, "Revoked keys", "A KRL or list of public keys that can't log in."));
