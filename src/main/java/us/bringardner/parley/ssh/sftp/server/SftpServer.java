@@ -55,6 +55,7 @@ import us.bringardner.parley.net.lock.StoreLocks;
 import us.bringardner.parley.ssh.SshBuffer;
 import us.bringardner.parley.ssh.server.AbstractCommand;
 import us.bringardner.parley.ssh.server.CommandEnvironment;
+import us.bringardner.parley.ssh.server.ServerSession;
 import us.bringardner.parley.ssh.sftp.SftpAttrs;
 import us.bringardner.parley.ssh.sftp.SftpConstants;
 
@@ -71,6 +72,10 @@ import us.bringardner.parley.ssh.sftp.SftpConstants;
  * outside the root can be read, written or listed. Operations on a link itself (lstat,
  * remove, rename, readlink) check its directory instead, so a link that points outside can
  * still be seen and removed but not followed. Error messages don't show real paths.
+ * <p>
+ * As FTP does, it asks the user registry for the logged-in user's {@code read} permission to open a
+ * file for reading, list a folder or look at a file, and for {@code write} to change anything. This is
+ * besides the {@code sftp} permission the subsystem itself needs.
  * <p>
  * Requests are answered in order on one thread, which is what SFTP clients expect.
  * <p>
@@ -136,14 +141,16 @@ public class SftpServer extends AbstractCommand {
 		final FileSource file;
 		final IRandomAccessStream raf;
 		final boolean writable;
+		final boolean readable;
 		final boolean append;
 		/** The file's lock while it is open for writing, or null */
 		final FileLock lock;
 
-		FileHandle(FileSource file, IRandomAccessStream raf, boolean writable, boolean append, FileLock lock) {
+		FileHandle(FileSource file, IRandomAccessStream raf, boolean writable, boolean readable, boolean append, FileLock lock) {
 			this.file = file;
 			this.raf = raf;
 			this.writable = writable;
+			this.readable = readable;
 			this.append = append;
 			this.lock = lock;
 		}
@@ -175,6 +182,8 @@ public class SftpServer extends AbstractCommand {
 	private final Map<String, Object> handles = new HashMap<String, Object>();
 	private int nextHandle;
 	private OutputStream out;
+	/** The session, for its user's permissions; null when this is not run by a server */
+	private ServerSession session;
 	private int version = SftpConstants.SFTP_VERSION;
 	// version-select is only allowed as the first request
 	private boolean requested;
@@ -191,6 +200,7 @@ public class SftpServer extends AbstractCommand {
 	@Override
 	protected int run(CommandEnvironment env, InputStream in, OutputStream out, OutputStream err) throws Exception {
 		this.out = out;
+		this.session = env == null ? null : env.getSession();
 		DataInputStream din = new DataInputStream(in);
 		// the store's locks, with the other sessions here and the servers sharing it. The store
 		// itself is claimed by the server (SftpSubsystemFactory), once, not by each session: a
@@ -308,8 +318,8 @@ public class SftpServer extends AbstractCommand {
 			case SftpConstants.SSH_FXP_CLOSE: close(id, p); break;
 			case SftpConstants.SSH_FXP_READ: read(id, p); break;
 			case SftpConstants.SSH_FXP_WRITE: write(id, p); break;
-			case SftpConstants.SSH_FXP_STAT: attrs(id, attributes(followed(p.getStringUtf8()), true)); break;
-			case SftpConstants.SSH_FXP_LSTAT: attrs(id, attributes(notFollowed(p.getStringUtf8()), false)); break;
+			case SftpConstants.SSH_FXP_STAT: readable(); attrs(id, attributes(followed(p.getStringUtf8()), true)); break;
+			case SftpConstants.SSH_FXP_LSTAT: readable(); attrs(id, attributes(notFollowed(p.getStringUtf8()), false)); break;
 			case SftpConstants.SSH_FXP_FSTAT: attrs(id, attributes(fileHandle(p.getString()).file, true)); break;
 			case SftpConstants.SSH_FXP_SETSTAT: setStat(id, p); break;
 			case SftpConstants.SSH_FXP_FSETSTAT: fsetStat(id, p); break;
@@ -432,6 +442,19 @@ public class SftpServer extends AbstractCommand {
 		if( readOnly ) {
 			throw new Status(SftpConstants.SSH_FX_PERMISSION_DENIED, "Read-only");
 		}
+		if( !permitted("write") ) {
+			throw new Status(SftpConstants.SSH_FX_PERMISSION_DENIED, "You don't have the write permission");
+		}
+	}
+
+	private void readable() throws Status {
+		if( !permitted("read") ) {
+			throw new Status(SftpConstants.SSH_FX_PERMISSION_DENIED, "You don't have the read permission");
+		}
+	}
+
+	private boolean permitted(String permission) {
+		return session == null || session.isPermitted(permission);
 	}
 
 	/**
@@ -477,6 +500,8 @@ public class SftpServer extends AbstractCommand {
 		boolean creat = (flags & SftpConstants.SSH_FXF_CREAT) != 0;
 		if( write || creat || (flags & SftpConstants.SSH_FXF_TRUNC) != 0 ) {
 			writable();
+		} else {
+			readable();
 		}
 		if( handles.size() >= MAX_HANDLES ) {
 			throw new Status(SftpConstants.SSH_FX_FAILURE, "Too many open files");
@@ -520,7 +545,9 @@ public class SftpServer extends AbstractCommand {
 			raf.close();
 			throw e;
 		}
-		handle(id, new FileHandle(f, raf, write, (flags & SftpConstants.SSH_FXF_APPEND) != 0, lock));
+		// a file opened to write can be read back only by a user who may read
+		boolean canRead = !write || (flags & SftpConstants.SSH_FXF_READ) != 0 && permitted("read");
+		handle(id, new FileHandle(f, raf, write, canRead, (flags & SftpConstants.SSH_FXF_APPEND) != 0, lock));
 	}
 
 	/**
@@ -551,6 +578,9 @@ public class SftpServer extends AbstractCommand {
 		FileHandle h = fileHandle(p.getString());
 		long offset = p.getLong();
 		int len = (int) Math.min(p.getUInt(), MAX_READ);
+		if( !h.readable ) {
+			throw new Status(SftpConstants.SSH_FX_PERMISSION_DENIED, "Not open for reading");
+		}
 		if( offset < 0 ) {
 			throw new Status(SftpConstants.SSH_FX_BAD_MESSAGE, "Bad offset");
 		}
@@ -725,6 +755,7 @@ public class SftpServer extends AbstractCommand {
 
 	private void openDir(int id, SshBuffer p) throws IOException {
 		FileSource d = followed(p.getStringUtf8());
+		readable();
 		if( !d.exists() ) {
 			throw new Status(SftpConstants.SSH_FX_NO_SUCH_FILE, "No such file");
 		}
@@ -945,6 +976,7 @@ public class SftpServer extends AbstractCommand {
 
 	private void readlink(int id, SshBuffer p) throws IOException {
 		FileSource f = notFollowed(p.getStringUtf8());
+		readable();
 		FileSource target = f.getLinkedTo();
 		if( target == null ) {
 			throw new Status(SftpConstants.SSH_FX_FAILURE, "Not a link");

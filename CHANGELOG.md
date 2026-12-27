@@ -2,6 +2,9 @@
 
 ## parley-ssh 2.0.0 (unreleased)
 
+- SFTP: `read` is needed to open a file for reading, list a folder or look at a file, and `write` to change anything,
+  as for FTP. The `sftp` permission is still needed too.
+
 ### Changed (2026-12-26: SFTP reads a user's folder as FTP does)
 
 - The service reads the principal's `userRoot` as FTP does: a folder below the SFTP root (`/` is all of it), never

@@ -64,10 +64,12 @@ public class SftpServerTest {
 	private SftpSubsystemFactory sftpFactory;
 	private File rootDir;
 
+	private TestUsers users = new TestUsers();
+
 	private void start(FileSource root) throws Exception {
 		server = new SshServer(0);
 		server.setHostKeyProvider(HostKeyProviders.ephemeral());
-		server.setUserRegistry(new TestUsers());
+		server.setUserRegistry(users);
 		sftpFactory = SftpSubsystemFactory.forRoot(root);
 		server.addSubsystem(sftpFactory);
 		server.startAndWait(5000);
@@ -341,6 +343,37 @@ public class SftpServerTest {
 		byte[] b = new byte[d.readInt()];
 		d.readFully(b);
 		return new us.bringardner.parley.ssh.SshBuffer(b);
+	}
+
+	@Test
+	public void withoutWriteNothingIsChanged() throws Exception {
+		users = new TestUsers().deny("write");
+		File root = startOnDisk();
+		Files.write(new File(root, "kept.txt").toPath(), "kept".getBytes(StandardCharsets.UTF_8));
+		try (SftpClient sftp = sftp()) {
+			assertArrayEquals("kept".getBytes(StandardCharsets.UTF_8), get(sftp, "kept.txt"));
+			assertThrows(Exception.class, () -> put(sftp, "new.txt", new byte[1]));
+			assertThrows(Exception.class, () -> put(sftp, "kept.txt", new byte[1]));
+			assertThrows(Exception.class, () -> sftp.mkdir("folder"));
+			assertThrows(Exception.class, () -> sftp.rename("kept.txt", "moved.txt"));
+			assertThrows(Exception.class, () -> sftp.remove("kept.txt"));
+		}
+		assertArrayEquals(new String[] { "kept.txt" }, root.list((d, n) -> !n.startsWith(".")));
+		assertEquals("kept", new String(Files.readAllBytes(new File(root, "kept.txt").toPath()), StandardCharsets.UTF_8));
+	}
+
+	@Test
+	public void withoutReadNothingIsReadOrListed() throws Exception {
+		users = new TestUsers().deny("read");
+		File root = startOnDisk();
+		Files.write(new File(root, "secret.txt").toPath(), "secret".getBytes(StandardCharsets.UTF_8));
+		try (SftpClient sftp = sftp()) {
+			assertThrows(Exception.class, () -> get(sftp, "secret.txt"));
+			assertThrows(Exception.class, () -> sftp.stat("secret.txt"));
+			assertThrows(Exception.class, () -> sftp.list("/"));
+			put(sftp, "upload.txt", "sent".getBytes(StandardCharsets.UTF_8));
+		}
+		assertEquals("sent", new String(Files.readAllBytes(new File(root, "upload.txt").toPath()), StandardCharsets.UTF_8));
 	}
 
 	/** A client that starts with version 3 moves to 5 with version-select (draft 13, 5.5) */

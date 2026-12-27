@@ -246,6 +246,8 @@ error names the setting. There are no built-in users.
   `forward`. The registry decides who holds them (with parley-net's `FileUserRegistry`, list them in the user's
   permissions: `alice, {PBKDF2}..., exec|shell|sftp|forward`). A registry that can't answer gets "service not
   available" and the client is disconnected.
+- **SFTP also checks `read` and `write`**, as FTP does: `read` to open a file for reading, list a folder or look at
+  a file, `write` to change anything.
 - **SFTP's root** (the service, and `SftpSubsystemFactory`s that ask) comes from the principal's `userRoot`
   attribute, by FTP's rules: in the service it is a folder below the SFTP root (`/` is all of it), made if
   missing; a user with none has no SFTP. The SFTP root is `parley.ssh.root` (a path inside the DataStore, or a
