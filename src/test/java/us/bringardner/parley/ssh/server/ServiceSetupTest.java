@@ -294,11 +294,11 @@ public class ServiceSetupTest {
 	public void runsAsAProcessUntilStopped() throws Exception {
 		KeyPair alice = CertificateTest.ec("secp256r1");
 		user("alice", alice);
-		// (the settings file in the administrator folder, read without being named)
+		// (the server is given the settings file)
 		Files.write(new File(conf, ServiceSetup.CONFIG_FILE_NAME).toPath(),
 				("parley.ssh.port=0\nparley.ssh.homes="+homes.getPath().replace("\\", "\\\\")+"\n"
 						+"parley.ssh.authenticationProvider="+TestUsers.class.getName()+"\n").getBytes(StandardCharsets.UTF_8));
-		Process p = main();
+		Process p = main("-Dparley.ssh.configFile="+new File(conf, ServiceSetup.CONFIG_FILE_NAME).getPath());
 		try {
 			StringBuilder out = new StringBuilder();
 			int port = startedPort(p, out);
