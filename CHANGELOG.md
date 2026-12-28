@@ -2,6 +2,7 @@
 
 ## parley-ssh 2.0.0 (unreleased)
 
+- An SSH server no longer offers the `secure` (TLS) setting, which it can't use, and applying its settings at start doesn't turn on the command-line set-up.
 - SFTP: `read` is needed to open a file for reading, list a folder or look at a file, and `write` to change anything,
   as for FTP. The `sftp` permission is still needed too.
 

@@ -200,7 +200,9 @@ public class SshServer extends ParleyServer {
 		if( port != null && !port.trim().isEmpty() ) {
 			applied.put(propertyName(PROPERTY_PORT), port.trim());
 		}
-		serviceSetup = true;
+		if( !isApplyingAtStart() ) {
+			serviceSetup = true; // an application configures this server; a start applying its own settings doesn't
+		}
 	}
 
 	/**
@@ -219,6 +221,7 @@ public class SshServer extends ParleyServer {
 	@Override
 	public List<SettingDescriptor> getSettingDescriptors() {
 		List<SettingDescriptor> ret = super.getSettingDescriptors();
+		ret.removeIf(d -> PROPERTY_SECURE.equals(d.getKey())); // SSH encrypts itself: there's no TLS to turn on
 		ret.add(text(PROPERTY_HOST_KEY_DIR, "Host key folder",
 				"Where the server's host keys are kept; they are made the first time. Empty: the ssh folder in Parley's settings folder, which this server must be able to write."));
 		ret.add(text(SftpSetup.PROPERTY_ROOT, "SFTP root",
