@@ -295,10 +295,11 @@ public class ServiceSetupTest {
 		KeyPair alice = CertificateTest.ec("secp256r1");
 		user("alice", alice);
 		// (the server is given the settings file)
-		Files.write(new File(conf, ServiceSetup.CONFIG_FILE_NAME).toPath(),
+		File file = new File(conf, "ssh.properties");
+		Files.write(file.toPath(),
 				("parley.ssh.port=0\nparley.ssh.homes="+homes.getPath().replace("\\", "\\\\")+"\n"
 						+"parley.ssh.authenticationProvider="+TestUsers.class.getName()+"\n").getBytes(StandardCharsets.UTF_8));
-		Process p = main("-Dparley.ssh.configFile="+new File(conf, ServiceSetup.CONFIG_FILE_NAME).getPath());
+		Process p = main("-Dparley.ssh.configFile="+file.getPath());
 		try {
 			StringBuilder out = new StringBuilder();
 			int port = startedPort(p, out);

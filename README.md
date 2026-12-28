@@ -325,11 +325,11 @@ java -cp 'parley-ssh.jar:...' us.bringardner.parley.ssh.server.SshServer [-Dname
 ```
 
 It runs with parley-net's `ServerMain.run`, as every Parley server does: its settings come from the
-command line and a settings file (the command line wins), then it sets the server up from them:
+command line and the file `parley.ssh.configFile` names (the command line wins), then it sets the server up from them:
 
 | What | Setting | Default |
 |---|---|---|
-| Settings file | `parley.ssh.configFile` | `CONF/parley-ssh.properties`, when it is there |
+| Settings file | `parley.ssh.configFile` | none: a file is read only when it is named |
 | Port | `parley.ssh.port` | 22 |
 | Host keys (made the first time, folder readable by its owner only) | `parley.ssh.hostKeyDir` | `CONF/ssh` |
 | Users' homes | `parley.ssh.homes` | `/home` (macOS `/Users`, Windows `C:\Users`) |

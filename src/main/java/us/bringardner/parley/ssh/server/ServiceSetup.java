@@ -37,7 +37,7 @@ import us.bringardner.parley.ssh.SshFiles;
  * defaults below.
  *
  * <pre>
- *   settings file      parley.ssh.configFile         CONF/parley-ssh.properties, when it is there
+ *   settings file      parley.ssh.configFile         none: a file is read only when it is named
  *   host keys          parley.ssh.hostKeyDir         CONF/ssh (made, readable by the owner only)
  *   port               parley.ssh.port               22
  *   users' homes       parley.ssh.homes              /home (macOS /Users, Windows C:\Users)
@@ -64,7 +64,6 @@ final class ServiceSetup {
 	static final String PROPERTY_CONFIG_FILE = "configFile";
 	static final String PROPERTY_HOMES = "homes";
 	static final String PROPERTY_TRUSTED_USER_CA_KEYS = "trustedUserCaKeys";
-	static final String CONFIG_FILE_NAME = "parley-ssh.properties";
 	static final String HOST_KEY_FOLDER = "ssh";
 	static final String TRUSTED_USER_CA_KEYS_FILE = "trusted_user_ca_keys";
 	static final int DEFAULT_PORT = 22;

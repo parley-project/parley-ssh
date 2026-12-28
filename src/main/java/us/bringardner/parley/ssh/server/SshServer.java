@@ -162,8 +162,8 @@ public class SshServer extends ParleyServer {
 
 	/**
 	 * Run an SSH server as a service (systemd, launchd, a Windows service) until it is stopped, with
-	 * {@link ServerMain#run}: settings from the command line and parley-ssh.properties in Parley's
-	 * administrator folder (the command line wins), exit code 1 when it can't start, stopped with the
+	 * {@link ServerMain#run}: settings from the command line and the file
+	 * {@code parley.ssh.configFile} names (the command line wins), exit code 1 when it can't start, stopped with the
 	 * process. {@link ServiceSetup} sets up the host keys, the logins (passwords through the user
 	 * registry, each user's authorized_keys, trusted user certificates) and SFTP to each
 	 * user's home.
@@ -249,11 +249,6 @@ public class SshServer extends ParleyServer {
 
 	/** set by main and applySettings: the server is set up from its settings (ServiceSetup) when it starts */
 	private volatile boolean serviceSetup;
-
-	@Override
-	protected String getSettingsFileName() {
-		return ServiceSetup.CONFIG_FILE_NAME;
-	}
 
 	@Override
 	protected String getSettingsFileProperty() {
