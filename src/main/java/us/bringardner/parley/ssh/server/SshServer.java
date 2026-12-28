@@ -200,9 +200,7 @@ public class SshServer extends ParleyServer {
 		if( port != null && !port.trim().isEmpty() ) {
 			applied.put(propertyName(PROPERTY_PORT), port.trim());
 		}
-		if( !isApplyingAtStart() ) {
-			serviceSetup = true; // an application configures this server; a start applying its own settings doesn't
-		}
+		serviceSetup = true;
 	}
 
 	/**
